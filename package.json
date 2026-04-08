@@ -1,0 +1,21 @@
+{
+  "name": "manufacturing-erp-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace backend\" \"npm run dev --workspace frontend\"",
+    "dev:backend": "npm run dev --workspace backend",
+    "dev:frontend": "npm run dev --workspace frontend",
+    "build": "npm run build --workspace backend && npm run build --workspace frontend",
+    "clean": "node -e \"const fs=require('fs');['frontend/dist'].forEach(p=>fs.rmSync(p,{recursive:true,force:true}));console.log('Removed build artifacts.');\"",
+    "clean:deep": "node -e \"const fs=require('fs');['frontend/dist','frontend/node_modules'].forEach(p=>fs.rmSync(p,{recursive:true,force:true}));console.log('Removed redundant generated folders.');\"",
+    "start": "npm run start --workspace backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

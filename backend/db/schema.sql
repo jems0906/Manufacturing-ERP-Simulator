@@ -1,0 +1,122 @@
+CREATE TABLE IF NOT EXISTS inventory_items (
+  sku TEXT PRIMARY KEY,
+  description TEXT NOT NULL,
+  category TEXT NOT NULL,
+  uom TEXT NOT NULL,
+  unit_cost NUMERIC(12, 2) NOT NULL,
+  on_hand INTEGER NOT NULL,
+  on_order INTEGER NOT NULL,
+  safety_stock INTEGER NOT NULL,
+  reorder_point INTEGER NOT NULL,
+  reorder_qty INTEGER NOT NULL,
+  lead_time_days INTEGER NOT NULL,
+  daily_demand INTEGER NOT NULL,
+  supplier TEXT NOT NULL,
+  annual_demand INTEGER NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE inventory_items ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+CREATE TABLE IF NOT EXISTS work_orders (
+  order_no TEXT PRIMARY KEY,
+  sku TEXT NOT NULL,
+  item_description TEXT NOT NULL,
+  quantity INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  work_center TEXT NOT NULL,
+  priority INTEGER NOT NULL,
+  scheduled_start DATE NOT NULL,
+  scheduled_end DATE NOT NULL,
+  due_date DATE NOT NULL,
+  progress INTEGER NOT NULL,
+  customer_name TEXT NOT NULL,
+  rush BOOLEAN NOT NULL DEFAULT FALSE,
+  value NUMERIC(14, 2) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE work_orders ADD COLUMN IF NOT EXISTS created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE work_orders ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+CREATE TABLE IF NOT EXISTS bom_lines (
+  parent_sku TEXT NOT NULL,
+  component_sku TEXT NOT NULL,
+  quantity_per NUMERIC(12, 2) NOT NULL,
+  PRIMARY KEY (parent_sku, component_sku)
+);
+
+CREATE TABLE IF NOT EXISTS work_centers (
+  code TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  capacity_hours NUMERIC(12, 2) NOT NULL,
+  scheduled_hours NUMERIC(12, 2) NOT NULL,
+  queue_hours NUMERIC(12, 2) NOT NULL,
+  operators INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS labor_logs (
+  log_id TEXT PRIMARY KEY,
+  order_no TEXT NOT NULL,
+  employee_name TEXT NOT NULL,
+  hours NUMERIC(12, 2) NOT NULL,
+  shift_name TEXT NOT NULL,
+  efficiency NUMERIC(5, 2) NOT NULL,
+  log_time TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS risk_register (
+  risk_id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  severity TEXT NOT NULL,
+  owner TEXT NOT NULL,
+  probability TEXT NOT NULL,
+  mitigation TEXT NOT NULL,
+  status TEXT NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE risk_register ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+CREATE TABLE IF NOT EXISTS training_modules (
+  module_id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  audience TEXT NOT NULL,
+  duration_minutes INTEGER NOT NULL,
+  completion INTEGER NOT NULL,
+  objectives JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS app_users (
+  user_id TEXT PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  last_login TIMESTAMP NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE app_users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+CREATE TABLE IF NOT EXISTS inventory_adjustments (
+  adjustment_id TEXT PRIMARY KEY,
+  sku TEXT NOT NULL,
+  quantity_delta INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  changed_by TEXT NOT NULL,
+  changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  audit_id TEXT PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id TEXT NULL,
+  actor TEXT NOT NULL,
+  detail TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
