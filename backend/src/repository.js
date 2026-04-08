@@ -20,6 +20,7 @@ const seedState = {
 
 const round = (value, digits = 2) => Number(Number(value || 0).toFixed(digits));
 const useSsl = (connectionString = '') => !/localhost|127\.0\.0\.1/i.test(connectionString);
+const wait = (delayMs) => new Promise((resolve) => setTimeout(resolve, delayMs));
 
 function toDateString(value, fallbackDays = 0) {
   if (value) {
@@ -189,17 +190,41 @@ export async function initializeRepository() {
     throw new Error('DATABASE_URL is required. Start PostgreSQL with `docker compose up -d` and configure `backend/.env`.');
   }
 
-  pool = new Pool({
-    connectionString,
-    ssl: useSsl(connectionString) ? { rejectUnauthorized: false } : false
-  });
+  const maxRetries = Math.max(1, Number(process.env.DB_INIT_MAX_RETRIES || 12));
+  const retryDelayMs = Math.max(500, Number(process.env.DB_INIT_RETRY_MS || 3000));
+  let lastError = null;
 
-  await pool.query('SELECT 1');
-  await ensureSchema();
-  await seedIfEmpty(seedState);
-  repositoryMode = 'postgres';
+  for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
+    try {
+      pool = new Pool({
+        connectionString,
+        ssl: useSsl(connectionString) ? { rejectUnauthorized: false } : false
+      });
 
-  return { mode: repositoryMode };
+      await pool.query('SELECT 1');
+      await ensureSchema();
+      await seedIfEmpty(seedState);
+      repositoryMode = 'postgres';
+
+      return { mode: repositoryMode };
+    } catch (error) {
+      lastError = error;
+
+      if (pool) {
+        await pool.end().catch(() => undefined);
+        pool = null;
+      }
+
+      if (attempt >= maxRetries) {
+        break;
+      }
+
+      console.warn(`Database init attempt ${attempt}/${maxRetries} failed: ${error.message}. Retrying in ${retryDelayMs}ms...`);
+      await wait(retryDelayMs);
+    }
+  }
+
+  throw lastError || new Error('Failed to initialize PostgreSQL repository.');
 }
 
 export function getRepositoryMode() {
