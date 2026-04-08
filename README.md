@@ -60,6 +60,25 @@ Use these demo accounts in the UI:
 npm run build
 ```
 
+## Deploy to Render
+This repo now includes a root `render.yaml` for a **single-service Render deployment**:
+
+- the **Express backend** runs as the web service
+- the **React frontend** is built during deploy and served from the same app
+- Render provisions a managed Postgres database and injects `DATABASE_URL`
+
+### One-click deploy
+Open:
+
+```text
+https://render.com/deploy?repo=https://github.com/jems0906/Manufacturing-ERP-Simulator
+```
+
+### Render settings used
+- **Build command:** `npm install && npm run build`
+- **Start command:** `npm start`
+- **Health check:** `/api/health`
+
 ## Project structure
 
 ```text
